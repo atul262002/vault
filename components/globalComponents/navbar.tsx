@@ -433,12 +433,11 @@ import {
     NavigationMenuItem,
     NavigationMenuLink,
     NavigationMenuList,
-    NavigationMenuTrigger,
     navigationMenuTriggerStyle,
 } from "@/components/ui/navigation-menu"
-import { SignedIn, SignedOut, UserButton } from "@clerk/nextjs"
+import { SignedIn, SignedOut, UserButton, useClerk } from "@clerk/nextjs"
 import { ModeToggle } from "./themes"
-import { Menu } from "lucide-react";
+import { LogOut, Menu, UserCog } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { DialogTitle } from "@/components/ui/dialog";
@@ -447,6 +446,8 @@ import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 
 export function Navbar() {
     const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
+    const [signingOut, setSigningOut] = React.useState(false);
+    const { signOut, openUserProfile } = useClerk();
     const pathname = usePathname();
     const router = useRouter();
     const isDashboard = pathname?.startsWith('/dashboard');
@@ -547,7 +548,7 @@ export function Navbar() {
                                 Dashboard
                             </Link>
                         )}
-                        <UserButton afterSignOutUrl="/" />
+                        <UserButton />
                     </SignedIn>
                     <ModeToggle />
                 </div>
@@ -612,9 +613,32 @@ export function Navbar() {
                                             Dashboard
                                         </Link>
                                     )}
-                                    <div className="flex justify-center pt-2">
-                                        <UserButton afterSignOutUrl="/" />
-                                    </div>
+                                    {/* Clerk's UserButton popover gets closed by the Sheet before its
+                                        Sign out click lands, so the Sheet uses plain buttons instead. */}
+                                    <Button
+                                        variant="outline"
+                                        className="w-full"
+                                        onClick={() => { setIsMobileMenuOpen(false); openUserProfile(); }}
+                                    >
+                                        <UserCog className="h-4 w-4" />
+                                        Manage account
+                                    </Button>
+                                    <Button
+                                        variant="outline"
+                                        className="w-full"
+                                        disabled={signingOut}
+                                        onClick={async () => {
+                                            setSigningOut(true);
+                                            try {
+                                                await signOut({ redirectUrl: "/" });
+                                            } catch {
+                                                setSigningOut(false);
+                                            }
+                                        }}
+                                    >
+                                        <LogOut className="h-4 w-4" />
+                                        {signingOut ? "Signing out..." : "Sign out"}
+                                    </Button>
                                 </div>
                             </SignedIn>
                         </SheetContent>
