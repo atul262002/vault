@@ -141,8 +141,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <NavMain items={navItems} />
         {/* <NavProjects projects={data.projects} /> */}
       </SidebarContent>
-      <SidebarFooter>
-        <NavUser user={data.user} />
+      <SidebarFooter className="border-t pb-[max(0.5rem,env(safe-area-inset-bottom))] md:border-t-0">
+        <NavUser />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

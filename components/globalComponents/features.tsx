@@ -23,12 +23,15 @@ export function Features() {
                     </div>
                 }
             >
-                <iframe
+                {/* A <video> element plays inline on phones; an iframe pointing at an
+                    .mp4 makes some mobile browsers download the file instead. */}
+                <video
                     src="/video.mp4"
                     title="Demo video"
-                    className="mx-auto rounded-xl md:rounded-2xl w-full h-[400px] md:h-[500px] lg:h-[600px]"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
+                    className="mx-auto h-full w-full rounded-xl bg-black object-contain md:rounded-2xl"
+                    controls
+                    playsInline
+                    preload="metadata"
                 />
             </ContainerScroll>
         </div>

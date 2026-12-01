@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { BUYER_AUTO_CONFIRM_MINUTES, EVIDENCE_TIMEOUT_MINUTES, SELLER_TIMEOUT_MINUTES, decrementProductInventory, normalizeOrderStatus, recordOrderStatus } from "@/lib/order-flow";
+import { BUYER_AUTO_CONFIRM_MINUTES, EVIDENCE_TIMEOUT_MINUTES, decrementProductInventory, sellerMissedEvent, normalizeOrderStatus, recordOrderStatus } from "@/lib/order-flow";
 import { OrderActionError, requireStatus, withLockedOrder } from "@/lib/order-lock";
 import { createBuyerRefund, createSellerPayout } from "@/lib/razorpay-money-flow";
 import { getCurrentDbUser } from "@/lib/current-db-user";
@@ -49,11 +49,11 @@ export async function POST(
 
         const normalizedStatus = normalizeOrderStatus(order.status);
 
-        // SCENARIO 1: Seller did not initiate transfer within 30 minutes after funds were held.
-        if (normalizedStatus === "FUNDS_HELD" && order.transferPendingAt) {
-            const transferDeadline = new Date(order.transferPendingAt).getTime() + SELLER_TIMEOUT_MINUTES * 60000;
-
-            if (now > transferDeadline) {
+        // SCENARIO 1: The event date passed without the seller starting the
+        // transfer. (Before that there's no deadline; the buyer can simply
+        // cancel the order for a full refund.)
+        if (normalizedStatus === "FUNDS_HELD") {
+            if (sellerMissedEvent(order.orderItems[0]?.product.estimatedTime)) {
                 if (!isBuyer) {
                     return NextResponse.json({ message: "Only Buyer can claim refund for transfer timeout" }, { status: 403 });
                 }
@@ -79,7 +79,7 @@ export async function POST(
                         orderId,
                         fromStatus: normalizedStatus,
                         toStatus: "SELLER_TIMEOUT",
-                        note: `Buyer claimed seller initiation timeout. Refund ${refund.id} accepted with status ${refund.status}.`,
+                        note: `Buyer claimed refund: event date passed without transfer. Refund ${refund.id} accepted with status ${refund.status}.`,
                     });
 
                     return { updatedOrder: nextOrder, refund };
@@ -90,20 +90,20 @@ export async function POST(
                     const subject = `Order #${order.id} cancelled: Seller Timeout`;
                     const htmlBase = `
                         <h1>Order Cancelled</h1>
-                        <p>The buyer claimed a timeout resolution. The seller failed to initiate the transfer within the 30-minute window.</p>
+                        <p>The event date passed without the seller transferring the ticket, so the buyer claimed a refund.</p>
                         <p><strong>Order ID:</strong> ${order.id}</p>
                         <p><strong>Refund ID:</strong> ${refund.id}</p>
                         <p><strong>Refund Status:</strong> ${refund.status}</p>
                     `;
 
-                    if (order.buyer.email) sendMail({ to: order.buyer.email, subject, html: `${htmlBase}<p>Your payment should be refunded according to the seller-timeout flow.</p>` });
-                    if (seller?.email) sendMail({ to: seller.email, subject, html: `${htmlBase}<p>You did not initiate the transfer in time.</p>` });
+                    if (order.buyer.email) sendMail({ to: order.buyer.email, subject, html: `${htmlBase}<p>Your payment is being refunded.</p>` });
+                    if (seller?.email) sendMail({ to: seller.email, subject, html: `${htmlBase}<p>You did not transfer the ticket before the event.</p>` });
                     sendAdminMail({ subject: `[ADMIN] Conflict Alert: Order #${order.id}`, html: `${htmlBase}<p>Manual claim by Buyer.</p>` });
                 });
 
                 return NextResponse.json(updatedOrder);
             } else {
-                return NextResponse.json({ message: "Transfer time has not expired yet" }, { status: 400 });
+                return NextResponse.json({ message: "The event hasn't passed yet. To get your money back now, cancel the order instead." }, { status: 400 });
             }
         }
 

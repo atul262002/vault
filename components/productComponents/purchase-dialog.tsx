@@ -29,6 +29,9 @@ interface PurchaseDialogProps {
   onPay: (receiverName: string, receiverPhone: string) => void;
   isRazorpayLoading: boolean;
   isRazorpayReady: boolean;
+  /** Checkout script failed to load even after retries. */
+  razorpayFailed?: boolean;
+  onRetryRazorpay?: () => void;
   defaultName?: string;
   defaultPhone?: string;
 }
@@ -39,6 +42,8 @@ export default function PurchaseDialog({
   onPay,
   isRazorpayLoading,
   isRazorpayReady,
+  razorpayFailed = false,
+  onRetryRazorpay,
   defaultName = "",
   defaultPhone = "",
 }: PurchaseDialogProps) {
@@ -72,7 +77,7 @@ export default function PurchaseDialog({
 
   return (
     <Dialog open={!!product} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="max-w-lg w-full max-h-[95vh] p-0 overflow-hidden flex flex-col bg-background border border-border text-foreground rounded-2xl">
+      <DialogContent className="max-w-lg w-full max-h-[calc(100dvh-1rem)] gap-0 p-0 overflow-hidden flex flex-col bg-background border border-border text-foreground rounded-2xl">
         {/* Header */}
         <div className="flex items-center gap-3 px-5 pt-5 pb-3 border-b border-border">
           <button
@@ -91,7 +96,7 @@ export default function PurchaseDialog({
         </div>
 
         {/* Scrollable body */}
-        <div className="overflow-y-auto flex-1 px-5 py-4 space-y-5">
+        <div className="min-h-0 overflow-y-auto overscroll-contain flex-1 px-4 sm:px-5 py-4 space-y-5">
 
           {/* ── SECTION 1: Event Details ── */}
           <section>
@@ -288,7 +293,7 @@ export default function PurchaseDialog({
         </div>
 
         {/* ── Sticky bottom: Proceed to Payment ── */}
-        <div className="px-5 pb-5 pt-3 border-t border-border bg-background">
+        <div className="px-4 sm:px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 border-t border-border bg-background">
           <Button
             onClick={handleProceed}
             disabled={!canPay}
@@ -313,6 +318,15 @@ export default function PurchaseDialog({
               </>
             )}
           </Button>
+          {razorpayFailed && (
+            <button
+              type="button"
+              onClick={onRetryRazorpay}
+              className="mt-2 w-full text-center text-xs font-medium text-amber-700 underline underline-offset-2 dark:text-amber-400"
+            >
+              Payment didn&apos;t load (check your connection). Tap to retry
+            </button>
+          )}
           {ticketsAvailable <= 0 && (
             <p className="text-center text-xs text-amber-700 dark:text-amber-400 mt-2">
               Another buyer is checking out the last ticket right now. If they don&apos;t pay, it becomes

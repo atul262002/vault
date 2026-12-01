@@ -1,7 +1,6 @@
 import { prisma } from "@/lib/db";
 
 // Reminder schedules, in minutes before each deadline.
-export const SELLER_TRANSFER_REMINDERS = [20, 10, 5];
 export const SELLER_EVIDENCE_REMINDERS = [10, 5, 1];
 export const BUYER_CONFIRM_REMINDERS = [5, 3];
 

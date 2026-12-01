@@ -2,7 +2,10 @@ import { OrderStatus, Prisma } from "@prisma/client";
 
 type PrismaLike = Prisma.TransactionClient | Prisma.DefaultPrismaClient;
 
-export const SELLER_TIMEOUT_MINUTES = 30;
+// The seller has no fixed window to start the transfer after payment. Until
+// they start it, the buyer can cancel for a full refund at any time, and if
+// the event day passes without a transfer the buyer is refunded automatically
+// (see sellerMissedEvent).
 export const TRANSFER_GRACE_MINUTES = 5;
 export const EVIDENCE_TIMEOUT_MINUTES = 15;
 export const BUYER_AUTO_CONFIRM_MINUTES = 15;
@@ -17,6 +20,17 @@ const legacyStatusMap: Record<string, OrderStatus> = {
 
 export function normalizeOrderStatus(status: string): OrderStatus {
   return (legacyStatusMap[status] ?? status) as OrderStatus;
+}
+
+/**
+ * True when the event date (the listing's YYYY-MM-DD `estimatedTime`) is
+ * before today in India, i.e. the ticket can no longer be used. An
+ * unparseable date never counts as missed, so it can't trigger a refund.
+ */
+export function sellerMissedEvent(eventDate: string | null | undefined, now = new Date()) {
+  if (!eventDate || !/^\d{4}-\d{2}-\d{2}$/.test(eventDate)) return false;
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(now);
+  return eventDate < today;
 }
 
 export function getTransferDelayUntil(startedAt: Date) {

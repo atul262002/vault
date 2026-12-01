@@ -94,9 +94,9 @@ async function sendSellerPaidNotification(order: NonNullable<Awaited<ReturnType<
       <p><strong>Receiver phone:</strong> ${escapeHtml(order.receiverPhone || "Not provided")}</p>
       <p><strong>Ticket partner:</strong> ${escapeHtml(order.orderItems[0]?.product.ticketPartner || "Other")}</p>
       <p><strong>Amount secured:</strong> ₹${order.totalAmount.toFixed(2)}</p>
-      <p>Please initiate the transfer within 30 minutes.</p>
+      <p>Please transfer the ticket as soon as you can. Until you start the transfer, the buyer can cancel for a full refund.</p>
     `,
-    smsText: `Vault: Buyer paid for ${eventName}. Please transfer within 30 minutes.`,
+    smsText: `Vault: Buyer paid for ${eventName}. Please transfer the ticket as soon as you can.`,
   });
 }
 

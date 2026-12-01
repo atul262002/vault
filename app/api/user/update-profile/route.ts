@@ -1,5 +1,6 @@
 import { currentUser } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/db";
+import { getCurrentDbUser } from "@/lib/current-db-user";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function PATCH(req: NextRequest) {
@@ -13,9 +14,10 @@ export async function PATCH(req: NextRequest) {
     const body = await req.json();
     const { whatsappNumber, phone } = body;
 
-    const dbUser = await prisma.user.findUnique({ where: { email: userEmail } });
+    // Creates the row for a brand-new user, whose first stop is onboarding.
+    const dbUser = await getCurrentDbUser();
     if (!dbUser) {
-      return NextResponse.json({ message: "User not found" }, { status: 404 });
+      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }
 
     const updateData: Record<string, string | null> = {};

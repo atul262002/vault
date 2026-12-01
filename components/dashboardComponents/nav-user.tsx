@@ -1,20 +1,17 @@
 "use client"
 
-import {
-    Bell,
-    Check,
-    ChevronsUpDown,
-    CreditCard,
-    LogOut,
-    Settings,
-    UserCog,
-} from "lucide-react"
+import { ChevronsUpDown, ChevronUp, LogOut, UserCog } from "lucide-react"
 
 import {
     Avatar,
     AvatarFallback,
     AvatarImage,
 } from "@/components/ui/avatar"
+import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from "@/components/ui/collapsible"
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -32,30 +29,68 @@ import {
     SidebarMenuItem,
     useSidebar,
 } from "@/components/ui/sidebar"
-import { useClerk, useUser } from "@clerk/nextjs"
-import { useState } from "react"
-import { useRouter } from "next/navigation"
-import { useUserContext } from "@/contexts/userContext"
-import { IconExclamationCircle } from "@tabler/icons-react"
+import { useUser } from "@clerk/nextjs"
+import {
+    AccountMenuList,
+    accountActionToneClass,
+    useAccountActions,
+} from "@/components/userComponents/account-menu"
+import { cn } from "@/lib/utils"
 
-
-
-export function NavUser({
-    //   users,
-}: {
-    user: {
-        name: string
-        email: string
-        avatar: string
-    }
-}) {
-    const { isMobile } = useSidebar()
+function UserSummary() {
     const { user } = useUser()
-    const { signOut, openUserProfile } = useClerk()
-    const router = useRouter()
-    const { verified } = useUserContext()
-    const [signingOut, setSigningOut] = useState(false)
     const initials = (user?.firstName?.[0] ?? user?.emailAddresses[0]?.emailAddress?.[0] ?? "U").toUpperCase()
+    return (
+        <>
+            <Avatar className="h-8 w-8 rounded-lg">
+                <AvatarImage src={user?.imageUrl} alt={user?.firstName ?? "Account"} />
+                <AvatarFallback className="rounded-lg">{initials}</AvatarFallback>
+            </Avatar>
+            <div className="grid min-w-0 flex-1 text-left text-sm leading-tight">
+                <span className="truncate font-semibold">{user?.firstName}</span>
+                <span className="truncate text-xs">{user?.emailAddresses[0]?.emailAddress}</span>
+            </div>
+        </>
+    )
+}
+
+export function NavUser() {
+    const { isMobile, setOpenMobile } = useSidebar()
+
+    // On phones the sidebar is a Sheet, where a dropdown with a nested submenu
+    // is fiddly to tap. Expand the options inline instead.
+    if (isMobile) {
+        return (
+            <SidebarMenu>
+                <SidebarMenuItem>
+                    <Collapsible className="group/account rounded-lg border bg-sidebar-accent/40">
+                        <CollapsibleTrigger asChild>
+                            <SidebarMenuButton size="lg" className="h-auto py-2">
+                                <UserSummary />
+                                <span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">
+                                    <UserCog className="size-4" />
+                                    <ChevronUp className="size-4 transition-transform group-data-[state=closed]/account:rotate-180" />
+                                </span>
+                            </SidebarMenuButton>
+                        </CollapsibleTrigger>
+                        <CollapsibleContent>
+                            <p className="px-3 pt-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                                Manage account
+                            </p>
+                            <AccountMenuList className="p-1" beforeAction={() => setOpenMobile(false)} />
+                        </CollapsibleContent>
+                    </Collapsible>
+                </SidebarMenuItem>
+            </SidebarMenu>
+        )
+    }
+
+    return <DesktopNavUser />
+}
+
+function DesktopNavUser() {
+    const { actions, signingOut, handleSignOut } = useAccountActions()
+
     return (
         <SidebarMenu>
             <SidebarMenuItem>
@@ -65,33 +100,19 @@ export function NavUser({
                             size="lg"
                             className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
                         >
-                            <Avatar className="h-8 w-8 rounded-lg">
-                                <AvatarImage src={user?.imageUrl} alt={user?.firstName ?? "Account"} />
-                                <AvatarFallback className="rounded-lg">{initials}</AvatarFallback>
-                            </Avatar>
-                            <div className="grid flex-1 text-left text-sm leading-tight">
-                                <span className="truncate font-semibold">{user?.firstName}</span>
-                                <span className="truncate text-xs">{user?.emailAddresses[0].emailAddress}</span>
-                            </div>
+                            <UserSummary />
                             <ChevronsUpDown className="ml-auto size-4" />
                         </SidebarMenuButton>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent
                         className="w-[--radix-dropdown-menu-trigger-width] min-w-56 rounded-lg"
-                        side={isMobile ? "bottom" : "right"}
+                        side="right"
                         align="end"
                         sideOffset={4}
                     >
                         <DropdownMenuLabel className="p-0 font-normal">
                             <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                                <Avatar className="h-8 w-8 rounded-lg">
-                                    <AvatarImage src={user?.imageUrl} alt={user?.firstName ?? "Account"} />
-                                    <AvatarFallback className="rounded-lg">{initials}</AvatarFallback>
-                                </Avatar>
-                                <div className="grid flex-1 text-left text-sm leading-tight">
-                                    <span className="truncate font-semibold">{user?.firstName}</span>
-                                    <span className="truncate text-xs">{user?.emailAddresses[0].emailAddress}</span>
-                                </div>
+                                <UserSummary />
                             </div>
                         </DropdownMenuLabel>
                         <DropdownMenuSeparator />
@@ -101,42 +122,26 @@ export function NavUser({
                                 Manage account
                             </DropdownMenuSubTrigger>
                             <DropdownMenuSubContent className="min-w-52 rounded-lg">
-                                <DropdownMenuItem onClick={() => openUserProfile()}>
-                                    <Settings />
-                                    Account settings
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => router.push("/profile")}>
-                                    <CreditCard />
-                                    Profile & Payouts
-                                </DropdownMenuItem>
-                                <DropdownMenuItem>
-                                    <Bell />
-                                    Notifications
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem onClick={() => router.push("/profile")}>
-                                    {verified ? (<>
-                                        <Check />
-                                        Verified
-                                    </>) : (<>
-                                        <IconExclamationCircle />
-                                        Verification pending
-                                    </>)}
-                                </DropdownMenuItem>
+                                {actions.map(({ key, label, icon: Icon, onSelect, badge, tone = "default" }) => (
+                                    <DropdownMenuItem
+                                        key={key}
+                                        disabled={!onSelect}
+                                        onClick={onSelect}
+                                        className={cn(accountActionToneClass[tone])}
+                                    >
+                                        <Icon className={cn(accountActionToneClass[tone])} />
+                                        <span className="flex-1">{label}</span>
+                                        {badge && (
+                                            <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase text-muted-foreground">
+                                                {badge}
+                                            </span>
+                                        )}
+                                    </DropdownMenuItem>
+                                ))}
                             </DropdownMenuSubContent>
                         </DropdownMenuSub>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                            disabled={signingOut}
-                            onClick={async () => {
-                                setSigningOut(true)
-                                try {
-                                    await signOut({ redirectUrl: "/" })
-                                } catch {
-                                    setSigningOut(false)
-                                }
-                            }}
-                        >
+                        <DropdownMenuItem disabled={signingOut} onClick={handleSignOut}>
                             <LogOut />
                             {signingOut ? "Signing out..." : "Sign out"}
                         </DropdownMenuItem>

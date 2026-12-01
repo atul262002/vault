@@ -4,7 +4,7 @@ import { getOrderPortalUrl } from "@/lib/app-url";
 import {
   BUYER_AUTO_CONFIRM_MINUTES,
   EVIDENCE_TIMEOUT_MINUTES,
-  SELLER_TIMEOUT_MINUTES,
+  sellerMissedEvent,
   createNotificationRecord,
   decrementProductInventory,
   normalizeOrderStatus,
@@ -15,7 +15,6 @@ import { withLockedOrder } from "@/lib/order-lock";
 import {
   BUYER_CONFIRM_REMINDERS,
   SELLER_EVIDENCE_REMINDERS,
-  SELLER_TRANSFER_REMINDERS,
   claimDueReminder,
 } from "@/lib/reminders";
 import { expireStaleCheckouts } from "@/lib/checkout-release";
@@ -102,13 +101,11 @@ export async function GET(req: NextRequest) {
           continue;
         }
 
-        if (status === "FUNDS_HELD" && order.transferPendingAt) {
-          const deadline = new Date(
-            order.transferPendingAt.getTime() +
-              SELLER_TIMEOUT_MINUTES * 60 * 1000,
-          );
-
-          if (now >= deadline) {
+        // No fixed window to start the transfer: the buyer can cancel any
+        // time before it starts. Only once the event day has passed without
+        // a transfer is the buyer refunded automatically.
+        if (status === "FUNDS_HELD") {
+          if (sellerMissedEvent(order.orderItems[0]?.product.estimatedTime, now)) {
             results.sellerTimeouts += 1;
 
             if (!dryRun) {
@@ -143,7 +140,7 @@ export async function GET(req: NextRequest) {
                     orderId: order.id,
                     fromStatus: status,
                     toStatus: "SELLER_TIMEOUT",
-                    note: `Automated seller initiation timeout. Refund ${refund.id} accepted with status ${refund.status}.`,
+                    note: `Event date passed without the seller starting the transfer. Refund ${refund.id} accepted with status ${refund.status}.`,
                   });
 
                   await createNotificationRecord(tx, {
@@ -151,15 +148,15 @@ export async function GET(req: NextRequest) {
                     orderId: order.id,
                     title: "Seller timeout",
                     message:
-                      "Seller did not initiate transfer in time. Your payment should be refunded.",
+                      "The seller did not transfer the ticket before the event. Your payment is being refunded.",
                   });
 
                   await createNotificationRecord(tx, {
                     userId: seller.id,
                     orderId: order.id,
-                    title: "Transfer window expired",
+                    title: "Order cancelled: event passed",
                     message:
-                      "You did not initiate transfer within 30 minutes. This transaction has been cancelled.",
+                      "You did not transfer the ticket before the event date. The order has been cancelled and the buyer refunded.",
                   });
 
                   return refund;
@@ -176,47 +173,26 @@ export async function GET(req: NextRequest) {
                   phone: order.buyer.phone,
                   whatsappNumber: order.buyer.whatsappNumber,
                   subject: `Seller timeout for order ${order.id}`,
-                  html: `<p>Seller did not initiate transfer in time. Your refund has been initiated.</p><p><strong>Refund ID:</strong> ${refund.id}</p><p><strong>Refund Status:</strong> ${refund.status}</p><p><a href="${orderPortalUrl}">Open order in Vault</a></p>`,
-                  smsText: `Vault: Seller timed out for your order. Refund initiated (ID: ${refund.id}). Allow 5-7 business days.`,
+                  html: `<p>The seller did not transfer the ticket before the event. Your refund has been initiated.</p><p><strong>Refund ID:</strong> ${refund.id}</p><p><strong>Refund Status:</strong> ${refund.status}</p><p><a href="${orderPortalUrl}">Open order in Vault</a></p>`,
+                  smsText: `Vault: Seller did not transfer your ticket before the event. Refund initiated (ID: ${refund.id}). Allow 5-7 business days.`,
                 }),
                 sendNotification({
                   email: seller.email,
                   phone: seller.phone,
                   whatsappNumber: seller.whatsappNumber,
-                  subject: `Transfer window expired for order ${order.id}`,
-                  html: `<p>You did not initiate transfer within 30 minutes. The transaction has been cancelled.</p><p><a href="${orderPortalUrl}">Open order in Vault</a></p>`,
-                  smsText: `Vault: Your transfer window for order ${order.id.slice(0, 8)} has expired. The transaction has been cancelled.`,
+                  subject: `Order ${order.id} cancelled: event date passed`,
+                  html: `<p>You did not transfer the ticket before the event date, so the order has been cancelled and the buyer refunded.</p><p><a href="${orderPortalUrl}">Open order in Vault</a></p>`,
+                  smsText: `Vault: Order ${order.id.slice(0, 8)} was cancelled because the ticket was not transferred before the event.`,
                 }),
                 sendNotification({
                   email: getAdminEmail(),
-                  subject: `[ADMIN] Seller timeout ${order.id}`,
-                  html: `<p>Seller timeout triggered for order ${order.id}.</p><p><a href="${orderPortalUrl}">Open order in Vault</a></p>`,
+                  subject: `[ADMIN] Seller missed event ${order.id}`,
+                  html: `<p>Event date passed without transfer; buyer refunded for order ${order.id}.</p><p><a href="${orderPortalUrl}">Open order in Vault</a></p>`,
                 }),
               ]);
             }
 
             continue;
-          }
-
-          const reminderMinutes = await claimDueReminder({
-            orderId: order.id,
-            field: "lastSellerReminderSentAt",
-            deadline: deadline,
-            schedule: SELLER_TRANSFER_REMINDERS,
-            now,
-            dryRun,
-          });
-          if (reminderMinutes !== null && !dryRun) {
-            const minutesLeft = reminderMinutes;
-            results.reminders += 1;
-            await sendNotification({
-              email: seller.email,
-              phone: seller.phone,
-              whatsappNumber: seller.whatsappNumber,
-              subject: `Reminder: ${minutesLeft} min left to start the transfer for order ${order.id.slice(0, 8)}`,
-              html: `<p>Your window to start the ticket transfer for <strong>${escapeHtml(order.orderItems[0]?.product.name)}</strong> expires in <strong>${minutesLeft} minute${minutesLeft === 1 ? "" : "s"}</strong>.</p><p>If it expires, the order is cancelled and the buyer is refunded.</p><p><a href="${orderPortalUrl}">Open order in Vault</a></p>`,
-              smsText: `Vault reminder: ${minutesLeft} min left to initiate transfer for order ${order.id.slice(0, 8)}. Act now to avoid cancellation.`,
-            });
           }
 
           continue;

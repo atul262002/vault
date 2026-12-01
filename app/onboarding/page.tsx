@@ -53,8 +53,8 @@ export default function OnboardingPage() {
       <div className="w-full max-w-md bg-card text-card-foreground rounded-2xl shadow-xl p-8">
         {/* Icon */}
         <div className="flex justify-center mb-6">
-          <div className="h-16 w-16 rounded-full bg-green-100 flex items-center justify-center">
-            <MessageCircle className="h-8 w-8 text-green-600" />
+          <div className="h-16 w-16 rounded-full bg-green-100 dark:bg-green-900/40 flex items-center justify-center">
+            <MessageCircle className="h-8 w-8 text-green-600 dark:text-green-400" />
           </div>
         </div>
 
@@ -90,11 +90,11 @@ export default function OnboardingPage() {
                 inputMode="numeric"
               />
             </div>
-            {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
+            {error && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{error}</p>}
           </div>
 
-          <div className="flex items-start gap-2 rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-800">
-            <ShieldCheck className="h-4 w-4 mt-0.5 flex-shrink-0 text-amber-600" />
+          <div className="flex items-start gap-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 p-3 text-sm text-amber-800 dark:text-amber-300">
+            <ShieldCheck className="h-4 w-4 mt-0.5 flex-shrink-0 text-amber-600 dark:text-amber-400" />
             <span>
               Used <strong>only</strong> for transaction updates and dispute resolution — not for marketing.
             </span>

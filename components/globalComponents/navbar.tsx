@@ -121,7 +121,7 @@
 //                                 <Menu className="h-5 w-5" />
 //                             </Button>
 //                         </SheetTrigger>
-//                         <SheetContent className="bg-background/95 backdrop-blur-sm flex flex-col p-4">
+//                         <SheetContent className="bg-background flex flex-col p-4">
 //                             <VisuallyHidden>
 //                                 <DialogTitle>Mobile Navigation Menu</DialogTitle>
 //                             </VisuallyHidden>
@@ -326,7 +326,7 @@
 //                                 <Menu className="h-5 w-5" />
 //                             </Button>
 //                         </SheetTrigger>
-//                         <SheetContent className="bg-background/95 backdrop-blur-sm flex flex-col p-4">
+//                         <SheetContent className="bg-background flex flex-col p-4">
 //                             <VisuallyHidden>
 //                                 <DialogTitle>Mobile Navigation Menu</DialogTitle>
 //                             </VisuallyHidden>
@@ -435,9 +435,11 @@ import {
     NavigationMenuList,
     navigationMenuTriggerStyle,
 } from "@/components/ui/navigation-menu"
-import { SignedIn, SignedOut, UserButton, useClerk } from "@clerk/nextjs"
+import { SignedIn, SignedOut, UserButton } from "@clerk/nextjs"
 import { ModeToggle } from "./themes"
-import { LogOut, Menu, UserCog } from "lucide-react";
+import { ChevronDown, Menu, UserCog } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { AccountMenuList } from "@/components/userComponents/account-menu";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { DialogTitle } from "@/components/ui/dialog";
@@ -446,8 +448,6 @@ import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 
 export function Navbar() {
     const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
-    const [signingOut, setSigningOut] = React.useState(false);
-    const { signOut, openUserProfile } = useClerk();
     const pathname = usePathname();
     const router = useRouter();
     const isDashboard = pathname?.startsWith('/dashboard');
@@ -560,7 +560,7 @@ export function Navbar() {
                                 <Menu className="h-5 w-5" />
                             </Button>
                         </SheetTrigger>
-                        <SheetContent className="bg-background/95 backdrop-blur-sm flex flex-col p-4">
+                        <SheetContent className="bg-background flex flex-col p-4">
                             <VisuallyHidden>
                                 <DialogTitle>Mobile Navigation Menu</DialogTitle>
                             </VisuallyHidden>
@@ -614,31 +614,21 @@ export function Navbar() {
                                         </Link>
                                     )}
                                     {/* Clerk's UserButton popover gets closed by the Sheet before its
-                                        Sign out click lands, so the Sheet uses plain buttons instead. */}
-                                    <Button
-                                        variant="outline"
-                                        className="w-full"
-                                        onClick={() => { setIsMobileMenuOpen(false); openUserProfile(); }}
-                                    >
-                                        <UserCog className="h-4 w-4" />
-                                        Manage account
-                                    </Button>
-                                    <Button
-                                        variant="outline"
-                                        className="w-full"
-                                        disabled={signingOut}
-                                        onClick={async () => {
-                                            setSigningOut(true);
-                                            try {
-                                                await signOut({ redirectUrl: "/" });
-                                            } catch {
-                                                setSigningOut(false);
-                                            }
-                                        }}
-                                    >
-                                        <LogOut className="h-4 w-4" />
-                                        {signingOut ? "Signing out..." : "Sign out"}
-                                    </Button>
+                                        clicks land, so the Sheet lists the account options itself. */}
+                                    <Collapsible className="group/account rounded-md border">
+                                        <CollapsibleTrigger asChild>
+                                            <Button variant="ghost" className="w-full justify-between px-3">
+                                                <span className="flex items-center gap-2">
+                                                    <UserCog className="h-4 w-4" />
+                                                    Manage account
+                                                </span>
+                                                <ChevronDown className="h-4 w-4 transition-transform group-data-[state=open]/account:rotate-180" />
+                                            </Button>
+                                        </CollapsibleTrigger>
+                                        <CollapsibleContent>
+                                            <AccountMenuList className="border-t p-1" beforeAction={() => setIsMobileMenuOpen(false)} />
+                                        </CollapsibleContent>
+                                    </Collapsible>
                                 </div>
                             </SignedIn>
                         </SheetContent>

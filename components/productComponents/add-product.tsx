@@ -491,7 +491,7 @@ export function AddProduct() {
             ) : null}
             {/* Seller Terms & Conditions Modal */}
             <Dialog open={showTermsModal} onOpenChange={setShowTermsModal}>
-                <DialogContent className="max-w-3xl w-full max-h-[90vh] flex flex-col">
+                <DialogContent className="max-w-3xl w-full max-h-[calc(100dvh-2rem)] flex flex-col p-4 sm:p-6">
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2 text-lg">
                             <FileText className="h-5 w-5 text-blue-600 dark:text-blue-400" />
@@ -503,17 +503,25 @@ export function AddProduct() {
                     </DialogHeader>
 
                     {/* PDF Viewer */}
-                    <div className="flex-1 overflow-hidden rounded-md border border-border bg-muted" style={{ minHeight: "400px" }}>
+                    <div className="min-h-[50dvh] flex-1 overflow-hidden rounded-md border border-border bg-muted">
                         <iframe
                             src="/Vault_Seller_Terms_and_Conditions.pdf"
-                            className="w-full h-full"
-                            style={{ minHeight: "400px" }}
+                            className="w-full h-full min-h-[50dvh]"
                             title="Seller Terms and Conditions"
                         />
                     </div>
+                    {/* Many mobile browsers can't render a PDF inside an iframe. */}
+                    <a
+                        href="/Vault_Seller_Terms_and_Conditions.pdf"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-2 inline-block text-sm font-medium text-primary underline underline-offset-4"
+                    >
+                        Can&apos;t see the terms? Open them in a new tab
+                    </a>
 
                     {/* Acceptance checkbox */}
-                    <div className="mt-4 flex items-start gap-3 rounded-md border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950 p-3">
+                    <div className="mt-3 flex items-start gap-3 rounded-md border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950 p-3">
                         <input
                             id="seller-terms-checkbox"
                             type="checkbox"
@@ -526,7 +534,7 @@ export function AddProduct() {
                         </label>
                     </div>
 
-                    <div className="mt-4 flex justify-end gap-3">
+                    <div className="mt-3 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
                         <Button variant="outline" onClick={() => setShowTermsModal(false)}>
                             Cancel
                         </Button>
@@ -560,17 +568,18 @@ export function AddProduct() {
                         Add Listing
                     </Button>
                 </DialogTrigger>
-                <DialogContent className="sm:max-w-[425px] w-full max-h-[90vh] flex flex-col">
-                <DialogHeader>
+                {/* min-h-0 lets the form body shrink and scroll inside the dialog on short (mobile) screens. */}
+                <DialogContent className="sm:max-w-[425px] w-full max-h-[calc(100dvh-2rem)] flex flex-col gap-3 p-4 sm:p-6">
+                <DialogHeader className="pr-6 text-left">
                     <DialogTitle>Add Ticket Listing</DialogTitle>
                     <DialogDescription>Fill in the event details below.</DialogDescription>
-                    <div className="bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700 p-4 mt-2 mb-4 text-sm" role="alert">
+                </DialogHeader>
+
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain -mx-1 px-1 pb-1">
+                    <div className="mb-4 rounded-md border-l-4 border-amber-500 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200" role="alert">
                         <p className="font-bold">Important:</p>
                         <p>Multiple ticket transfers are prohibited by some apps – please check the availability of your transfer option before uploading.</p>
                     </div>
-                </DialogHeader>
-
-                <div className="overflow-y-auto flex-1 pr-2">
                     <FormProvider {...form}>
                         <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4">
                             <FormField

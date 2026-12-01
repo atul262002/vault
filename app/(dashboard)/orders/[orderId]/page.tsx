@@ -118,11 +118,9 @@ export default function OrderDetailsPage() {
             let targetTime: number | null = null;
             const currentStatus = normalizeStatus(order.status);
 
-            // FUNDS_HELD: seller has 30 min from when funds were captured (transferPendingAt)
-            if (currentStatus === "FUNDS_HELD" && (order as any).transferPendingAt) {
-                targetTime = new Date((order as any).transferPendingAt).getTime() + 30 * 60000;
+            // FUNDS_HELD: no countdown; the seller has no deadline to start the transfer.
             // TRANSFER_IN_PROGRESS: seller has 15 min to upload evidence from when they started
-            } else if (currentStatus === "TRANSFER_IN_PROGRESS" && order.transferStartedAt) {
+            if (currentStatus === "TRANSFER_IN_PROGRESS" && order.transferStartedAt) {
                 targetTime = new Date(order.transferStartedAt).getTime() + 15 * 60000;
             // AWAITING_CONFIRMATION: buyer has 15 min to confirm
             } else if (currentStatus === "AWAITING_CONFIRMATION" && order.evidenceUploadedAt) {
@@ -252,9 +250,9 @@ export default function OrderDetailsPage() {
                             <CardTitle className="text-xl sm:text-2xl font-bold break-all">Order #{order.id.slice(0, 8)}</CardTitle>
                             <CardDescription>Created on {format(new Date(order.createdAt), "PPP")}</CardDescription>
                         </div>
-                        <div className={`self-start sm:self-auto px-3 py-1.5 sm:px-4 sm:py-2 rounded-full font-semibold text-xs sm:text-sm ${currentStatus === 'COMPLETE' ? 'bg-green-100 text-green-800' :
-                            currentStatus === 'DISPUTED' ? 'bg-red-100 text-red-800' :
-                                'bg-yellow-100 text-yellow-800'
+                        <div className={`self-start sm:self-auto px-3 py-1.5 sm:px-4 sm:py-2 rounded-full font-semibold text-xs sm:text-sm ${currentStatus === 'COMPLETE' ? 'bg-green-100 dark:bg-green-900/40 text-green-800 dark:text-green-300' :
+                            currentStatus === 'DISPUTED' ? 'bg-red-100 dark:bg-red-900/40 text-red-800 dark:text-red-300' :
+                                'bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-300'
                             }`}>
                             {currentStatus === "CANCELLED" ? "CANCELLED" : currentStatus.replace(/_/g, " ")}
                         </div>
@@ -282,7 +280,7 @@ export default function OrderDetailsPage() {
                             <span>₹{isBuyer ? order.totalAmount : (order.orderItems[0].price - order.platformFeeSeller)}</span>
                         </div>
                         {/* Note about fees */}
-                        <div className="mt-2 text-xs text-blue-600 bg-blue-50 p-2 rounded">
+                        <div className="mt-2 text-xs text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 p-2 rounded">
                             <strong>Note:</strong> Platform fees are 5% for the buyer and 2.5% for the seller.
                         </div>
                     </div>
@@ -321,10 +319,10 @@ export default function OrderDetailsPage() {
                         {/* SELLER ACTIONS */}
                         {isSeller && (
                             <>
-                                {currentStatus === "FUNDS_HELD" && (
+                                {(currentStatus === "FUNDS_HELD" || currentStatus === "TRANSFER_PENDING") && (
                                     <div className="space-y-4">
-                                        <Alert className="bg-blue-50 border-blue-200">
-                                            <AlertTriangle className="h-4 w-4 text-blue-600" />
+                                        <Alert className="bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800">
+                                            <AlertTriangle className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                                             <AlertTitle>Action Required: Initiate Transfer</AlertTitle>
                                             <AlertDescription>
                                                 Please transfer the tickets to the buyer using the details above. You must record a video of the transfer process as evidence.
@@ -339,12 +337,12 @@ export default function OrderDetailsPage() {
 
                                 {currentStatus === "TRANSFER_IN_PROGRESS" && (
                                     <div className="space-y-4">
-                                        <div className="bg-yellow-50 border border-yellow-200 p-4 rounded-lg text-center">
-                                            <div className="flex justify-center items-center gap-2 text-yellow-800 mb-2">
+                                        <div className="bg-yellow-50 dark:bg-yellow-950/40 border border-yellow-200 dark:border-yellow-800 p-4 rounded-lg text-center">
+                                            <div className="flex justify-center items-center gap-2 text-yellow-800 dark:text-yellow-300 mb-2">
                                                 <Clock className="w-5 h-5" />
                                                 <span className="font-bold">Time Remaining: {timeLeft}</span>
                                             </div>
-                                            <p className="text-sm text-yellow-700">Please complete the transfer and upload evidence before the timer expires (15 mins) to avoid cancellation.</p>
+                                            <p className="text-sm text-yellow-700 dark:text-yellow-300">Please complete the transfer and upload evidence before the timer expires (15 mins) to avoid cancellation.</p>
                                         </div>
 
                                         <div className="space-y-2">
@@ -365,15 +363,15 @@ export default function OrderDetailsPage() {
                                 )}
 
                                 {currentStatus === "AWAITING_CONFIRMATION" && (
-                                    <Alert className="bg-blue-50 border-blue-200">
-                                        <Clock className="h-4 w-4 text-blue-600" />
+                                    <Alert className="bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800">
+                                        <Clock className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                                         <AlertTitle>Waiting for Buyer Confirmation</AlertTitle>
                                         <AlertDescription>
                                             You have uploaded evidence. The buyer has 15 minutes to confirm receipt. Funds will be released upon confirmation.
                                             {timeLeft && timeLeft !== "Expired" && <div className="mt-2 font-mono font-bold">Auto-approval in: {timeLeft}</div>}
                                             {timeLeft === "Expired" && (
                                                 <div className="mt-4">
-                                                    <p className="text-red-600 font-bold mb-2">Time Expired!</p>
+                                                    <p className="text-red-600 dark:text-red-400 font-bold mb-2">Time Expired!</p>
                                                     <Button onClick={handleResolveTimeout} disabled={actionLoading} className="bg-green-600 hover:bg-green-700 w-full">
                                                         {actionLoading ? <Loader2 className="animate-spin mr-2" /> : <TimerOff className="mr-2 h-4 w-4" />}
                                                         Claim Earnings (Buyer Timeout)
@@ -389,7 +387,7 @@ export default function OrderDetailsPage() {
                         {/* BUYER ACTIONS */}
                         {isBuyer && (
                             <>
-                                {currentStatus === "FUNDS_HELD" && (
+                                {(currentStatus === "FUNDS_HELD" || currentStatus === "TRANSFER_PENDING") && (
                                     <div className="space-y-4">
                                         <Alert>
                                             <Clock className="h-4 w-4" />
@@ -398,7 +396,7 @@ export default function OrderDetailsPage() {
                                                 The seller has been notified to initiate the ticket transfer.
                                             </AlertDescription>
                                         </Alert>
-                                        <Button onClick={handleCancelOrder} disabled={actionLoading} variant="outline" className="w-full border-red-300 text-red-700 hover:bg-red-50">
+                                        <Button onClick={handleCancelOrder} disabled={actionLoading} variant="outline" className="w-full border-red-300 dark:border-red-800 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40">
                                             {actionLoading ? <Loader2 className="animate-spin mr-2" /> : <TimerOff className="mr-2 h-4 w-4" />}
                                             Cancel order and initiate refund
                                         </Button>
@@ -406,15 +404,15 @@ export default function OrderDetailsPage() {
                                 )}
 
                                 {currentStatus === "TRANSFER_IN_PROGRESS" && (
-                                    <Alert className="bg-yellow-50 border-yellow-200">
-                                        <Clock className="h-4 w-4 text-yellow-600" />
+                                    <Alert className="bg-yellow-50 dark:bg-yellow-950/40 border-yellow-200 dark:border-yellow-800">
+                                        <Clock className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />
                                         <AlertTitle>Transfer in Progress</AlertTitle>
                                         <AlertDescription>
                                             The seller has started the transfer process. They have 60 minutes to complete it and upload evidence.
                                             {timeLeft && timeLeft !== "Expired" && <div className="mt-2 font-mono font-bold">Time remaining: {timeLeft}</div>}
                                             {timeLeft === "Expired" && (
                                                 <div className="mt-4">
-                                                    <p className="text-red-600 font-bold mb-2">Transfer Time Expired!</p>
+                                                    <p className="text-red-600 dark:text-red-400 font-bold mb-2">Transfer Time Expired!</p>
                                                     <Button onClick={handleResolveTimeout} disabled={actionLoading} variant="destructive" className="w-full">
                                                         {actionLoading ? <Loader2 className="animate-spin mr-2" /> : <TimerOff className="mr-2 h-4 w-4" />}
                                                         Claim Refund (Seller Timeout)
@@ -427,8 +425,8 @@ export default function OrderDetailsPage() {
 
                                 {currentStatus === "AWAITING_CONFIRMATION" && (
                                     <div className="space-y-4">
-                                        <Alert className="bg-green-50 border-green-200">
-                                            <CheckCircle className="h-4 w-4 text-green-600" />
+                                        <Alert className="bg-green-50 dark:bg-green-950/40 border-green-200 dark:border-green-800">
+                                            <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
                                             <AlertTitle>Evidence Uploaded</AlertTitle>
                                             <AlertDescription>
                                                 The seller has uploaded proof of transfer. Please review it and confirm receipt of tickets.
@@ -437,7 +435,7 @@ export default function OrderDetailsPage() {
 
                                         {order.evidenceUrl && (
                                             <div className="p-4 border rounded bg-secondary text-center">
-                                                <a href={order.evidenceUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline font-medium">
+                                                <a href={order.evidenceUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 underline font-medium">
                                                     View Evidence
                                                 </a>
                                             </div>
@@ -445,7 +443,7 @@ export default function OrderDetailsPage() {
 
                                         {/* Stacked on phones so neither label is cut off; the confirm action comes first there. */}
                                         <div className="flex flex-col-reverse gap-3 sm:grid sm:grid-cols-2 sm:gap-4">
-                                            <Button variant="outline" onClick={handleDispute} disabled={actionLoading} className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700">
+                                            <Button variant="outline" onClick={handleDispute} disabled={actionLoading} className="border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-700 dark:hover:text-red-300">
                                                 {actionLoading ? <Loader2 className="animate-spin mr-2" /> : <AlertTriangle className="mr-2 h-4 w-4" />}
                                                 No, I didn't receive it
                                             </Button>
@@ -465,8 +463,8 @@ export default function OrderDetailsPage() {
 
                         {/* COMMON COMPLETED/DISPUTED STATES */}
                         {currentStatus === "COMPLETE" && (
-                            <Alert className="bg-green-50 border-green-200">
-                                <CheckCircle className="h-4 w-4 text-green-600" />
+                            <Alert className="bg-green-50 dark:bg-green-950/40 border-green-200 dark:border-green-800">
+                                <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
                                 <AlertTitle>Order Completed</AlertTitle>
                                 <AlertDescription>
                                     The transaction has been successfully completed. Funds have been released to the seller.
@@ -475,8 +473,8 @@ export default function OrderDetailsPage() {
                         )}
 
                         {currentStatus === "DISPUTED" && (
-                            <Alert className="bg-red-50 border-red-200">
-                                <AlertTriangle className="h-4 w-4 text-red-600" />
+                            <Alert className="bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-800">
+                                <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400" />
                                 <AlertTitle>Order Disputed</AlertTitle>
                                 <AlertDescription>
                                     A dispute has been raised for this order. Our support team will review the evidence and contact you shortly.
@@ -495,8 +493,8 @@ export default function OrderDetailsPage() {
                         )}
 
                         {currentStatus === "REFUNDED" && (
-                            <Alert className="bg-green-50 border-green-200">
-                                <CheckCircle className="h-4 w-4 text-green-600" />
+                            <Alert className="bg-green-50 dark:bg-green-950/40 border-green-200 dark:border-green-800">
+                                <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
                                 <AlertTitle>Refund Initiated</AlertTitle>
                                 <AlertDescription>
                                     This order was cancelled before transfer started and the refund flow has been initiated for the buyer.

@@ -1101,6 +1101,7 @@
 
 
 "use client";
+import { useRazorpayScript } from "@/hooks/use-razorpay-script";
 import React, { ChangeEventHandler, useEffect, useRef, useState } from "react";
 import { Input } from "../ui/input";
 import { Search, Loader2, CheckCircle2 } from "lucide-react";
@@ -1151,7 +1152,7 @@ const ProductSearchByName = () => {
   const [selectedProduct, setSelectedProduct] = useState<ListingProduct | null>(null);
   const [isRazorpayLoading, setIsRazorpayLoading] = useState(false);
   const [paymentStatusMessage, setPaymentStatusMessage] = useState("");
-  const [isRazorpayReady, setIsRazorpayReady] = useState(false);
+  const { isReady: isRazorpayReady, failed: razorpayFailed, retry: retryRazorpay } = useRazorpayScript();
   const [isChatLoading, setIsChatLoading] = useState(false);
   const { user } = useUser();
   const razorpayInstanceRef = useRef<RazorpayInstance | null>(null);
@@ -1199,28 +1200,6 @@ const ProductSearchByName = () => {
     fetchByName();
   }, [debouncedSearch]);
 
-  useEffect(() => {
-    if ((window as Window & { Razorpay?: new (options: unknown) => RazorpayInstance }).Razorpay) {
-      setIsRazorpayReady(true);
-      return;
-    }
-
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.async = true;
-    script.onload = () => {
-      setIsRazorpayReady(true);
-    };
-    script.onerror = () => {
-      console.error("Failed to load Razorpay script");
-      setIsRazorpayReady(false);
-    };
-    document.body.appendChild(script);
-
-    return () => {
-      // Cleanup if needed
-    };
-  }, []);
 
   const clearRazorpayLoaderTimeout = () => {
     if (razorpayLoaderTimeoutRef.current) {
@@ -1680,7 +1659,7 @@ const ProductSearchByName = () => {
 
       {selectedProduct && (
         <Dialog open={!!selectedProduct} onOpenChange={() => setSelectedProduct(null)}>
-          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogContent className="max-w-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto">
             <DialogTitle className="text-2xl font-bold dark:text-gray-100">Event Details</DialogTitle>
             <div className="space-y-6 mt-4">
               <div className="w-full flex justify-center bg-gray-50 dark:bg-slate-800 rounded-lg p-4">
@@ -1810,17 +1789,24 @@ const ProductSearchByName = () => {
                   <Button
                     variant="ghost"
                     disabled
-                    className="flex-1 w-full bg-red-100 text-red-600 font-bold border border-red-200"
+                    className="flex-1 w-full bg-red-100 dark:bg-red-900/40 text-red-600 dark:text-red-400 font-bold border border-red-200 dark:border-red-800"
                   >
                     Sold Out
                   </Button>
                 ) : (
                   <Button
-                    onClick={() => handlePurchase(selectedProduct)}
-                    disabled={isRazorpayLoading || !isRazorpayReady || !termsAccepted || selectedProduct.availableQuantity === 0}
+                    onClick={() => (razorpayFailed ? retryRazorpay() : handlePurchase(selectedProduct))}
+                    disabled={
+                      razorpayFailed
+                        ? false
+                        : isRazorpayLoading || !isRazorpayReady || !termsAccepted || selectedProduct.availableQuantity === 0
+                    }
+                    variant={razorpayFailed ? "outline" : "default"}
                     className="flex-1 w-full"
                   >
-                    {isRazorpayLoading ? (
+                    {razorpayFailed ? (
+                      "Payment didn't load. Tap to retry"
+                    ) : isRazorpayLoading ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                         Opening Payment...

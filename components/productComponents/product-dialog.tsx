@@ -998,6 +998,7 @@
 
 
 "use client";
+import { useRazorpayScript } from "@/hooks/use-razorpay-script";
 import React, { ChangeEventHandler, useEffect, useRef, useState } from "react";
 import { Input } from "../ui/input";
 import { Search, Loader2, CheckCircle2 } from "lucide-react";
@@ -1037,7 +1038,7 @@ const ProductSearchByName = () => {
   const [selectedProduct, setSelectedProduct] = useState<Products | null>(null);
   const [isRazorpayLoading, setIsRazorpayLoading] = useState(false);
   const [paymentStatusMessage, setPaymentStatusMessage] = useState("");
-  const [isRazorpayReady, setIsRazorpayReady] = useState(false);
+  const { isReady: isRazorpayReady, failed: razorpayFailed, retry: retryRazorpay } = useRazorpayScript();
   const [isChatLoading, setIsChatLoading] = useState(false);
   const { user } = useUser();
   const razorpayInstanceRef = useRef<RazorpayInstance | null>(null);
@@ -1075,28 +1076,6 @@ const ProductSearchByName = () => {
     fetchByName();
   }, [debouncedSearch]);
 
-  useEffect(() => {
-    if ((window as Window & { Razorpay?: new (options: unknown) => RazorpayInstance }).Razorpay) {
-      setIsRazorpayReady(true);
-      return;
-    }
-
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.async = true;
-    script.onload = () => {
-      setIsRazorpayReady(true);
-    };
-    script.onerror = () => {
-      console.error("Failed to load Razorpay script");
-      setIsRazorpayReady(false);
-    };
-    document.body.appendChild(script);
-
-    return () => {
-      // Cleanup if needed
-    };
-  }, []);
 
   const clearRazorpayLoaderTimeout = () => {
     if (razorpayLoaderTimeoutRef.current) {
@@ -1555,6 +1534,8 @@ const ProductSearchByName = () => {
         }}
         isRazorpayLoading={isRazorpayLoading}
         isRazorpayReady={isRazorpayReady}
+        razorpayFailed={razorpayFailed}
+        onRetryRazorpay={retryRazorpay}
         defaultName={user?.fullName || user?.firstName || ""}
         defaultPhone={user?.phoneNumbers?.[0]?.phoneNumber || ""}
       />

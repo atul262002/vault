@@ -9,7 +9,7 @@ import axios from "axios";
 import { Loader, Upload } from "lucide-react";
 import { ImageKitProvider, IKUpload } from "imagekitio-next";
 import { Progress } from "@/components/ui/progress";
-import { BUYER_AUTO_CONFIRM_MINUTES, EVIDENCE_TIMEOUT_MINUTES, SELLER_TIMEOUT_MINUTES } from "@/lib/order-flow";
+import { BUYER_AUTO_CONFIRM_MINUTES, EVIDENCE_TIMEOUT_MINUTES } from "@/lib/order-flow";
 
 const publicKey = process.env.NEXT_PUBLIC_PUBLIC_KEY || "";
 const urlEndpoint = process.env.NEXT_PUBLIC_URL_ENDPOINT || "";
@@ -83,9 +83,8 @@ export default function OrderCard({ order, currentUser, refreshOrders }: OrderCa
             let targetTime: number | null = null;
             let nextTimeLeft: string | null = null;
 
-            if (order.status === "FUNDS_HELD" && order.transferPendingAt) {
-                targetTime = new Date(order.transferPendingAt).getTime() + SELLER_TIMEOUT_MINUTES * 60 * 1000;
-            } else if (order.status === "TRANSFER_IN_PROGRESS" && order.transferStartedAt) {
+            // No countdown before the transfer starts: there's no deadline then.
+            if (order.status === "TRANSFER_IN_PROGRESS" && order.transferStartedAt) {
                 targetTime = new Date(order.transferStartedAt).getTime() + EVIDENCE_TIMEOUT_MINUTES * 60 * 1000;
             } else if (order.status === "AWAITING_CONFIRMATION" && order.evidenceUploadedAt) {
                 targetTime = new Date(order.evidenceUploadedAt).getTime() + BUYER_AUTO_CONFIRM_MINUTES * 60 * 1000;
@@ -117,7 +116,7 @@ export default function OrderCard({ order, currentUser, refreshOrders }: OrderCa
         try {
             setLoading(true);
             await axios.post(`/api/orders/${order.id}/initiate-transfer`);
-            toast.success("Transfer initiated! You have 30 minutes to complete the transfer and upload evidence.");
+            toast.success(`Transfer initiated! You have ${EVIDENCE_TIMEOUT_MINUTES} minutes to complete the transfer and upload evidence.`);
             refreshOrders();
         } catch {
             toast.error("Failed to initiate transfer");
@@ -199,9 +198,9 @@ export default function OrderCard({ order, currentUser, refreshOrders }: OrderCa
     return (
         <Card className="w-full shadow-md border border-border p-4">
             <CardHeader className="p-0 pb-4">
-                <CardTitle className="flex justify-between items-center text-lg">
+                <CardTitle className="flex flex-wrap justify-between items-center gap-2 text-lg">
                     <span>Order #{order.id.slice(0, 8)}</span>
-                    <span className={`px-2 py-1 rounded text-xs font-bold ${order.status === 'COMPLETE' ? 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-100' :
+                    <span className={`px-2 py-1 rounded text-xs font-bold whitespace-nowrap ${order.status === 'COMPLETE' ? 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-100' :
                             ["DISPUTED", "SELLER_TIMEOUT", "EVIDENCE_TIMEOUT"].includes(order.status) ? 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-100' :
                                 'bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-100'
                         }`}>
@@ -257,20 +256,17 @@ export default function OrderCard({ order, currentUser, refreshOrders }: OrderCa
                             </div>
                         )}
 
-                        {order.status === "FUNDS_HELD" && (
+                        {(order.status === "FUNDS_HELD" || order.status === "TRANSFER_PENDING") && (
                             <div>
                                 <div className="bg-yellow-50 dark:bg-yellow-950 p-3 text-sm text-yellow-800 dark:text-yellow-100 rounded mb-4">
                                     <p className="font-bold">PLEASE READ CAREFULLY</p>
                                     <ul className="list-disc ml-4 mt-2 space-y-1">
                                         <li>Transfer the ticket to the buyer using the details provided above.</li>
                                         <li>Take a screen recording of the transfer process. Vault will not entertain disputes without clear evidence.</li>
-                                        <li>You must initiate transfer within 30 minutes.</li>
-                                        <li>Once you click INITIATE TRANSFER, a 15-minute timer starts for evidence upload.</li>
+                                        <li>Transfer as soon as you can. Until you start, the buyer can cancel for a full refund, and the order is cancelled automatically if the event date passes.</li>
+                                        <li>Only click INITIATE TRANSFER when you&apos;re ready: it starts a {EVIDENCE_TIMEOUT_MINUTES}-minute timer to transfer and upload evidence.</li>
                                     </ul>
                                 </div>
-                                {timeLeft && (
-                                    <p className="text-sm font-semibold text-red-600 mb-3">Time remaining: {timeLeft}</p>
-                                )}
                                 <Button onClick={handleInitiateTransfer} disabled={loading} className="w-full">
                                     {loading ? <Loader className="animate-spin mr-2" /> : null} INITIATE TRANSFER
                                 </Button>
@@ -337,11 +333,10 @@ export default function OrderCard({ order, currentUser, refreshOrders }: OrderCa
                 {/* Buyer Actions */}
                 {isBuyer && (
                     <div className="mt-4 p-4 bg-secondary rounded-lg border">
-                        {order.status === "FUNDS_HELD" && (
+                        {(order.status === "FUNDS_HELD" || order.status === "TRANSFER_PENDING") && (
                             <div className="space-y-3">
                                 <div className="bg-blue-50 dark:bg-blue-950 p-3 text-sm text-blue-800 dark:text-blue-100 rounded">
                                     Your payment is secured with Vault. The seller has been notified to initiate transfer.
-                                    {timeLeft && <p className="mt-2 font-semibold">Seller time remaining: {timeLeft}</p>}
                                 </div>
                                 <Button onClick={handleCancelOrder} variant="outline" disabled={loading} className="w-full border-red-300 dark:border-red-800 text-red-700 dark:text-red-400 hover:bg-red-50 dark:bg-red-950">
                                     Cancel order and initiate refund
@@ -392,7 +387,7 @@ export default function OrderCard({ order, currentUser, refreshOrders }: OrderCa
 
                         {order.status === "SELLER_TIMEOUT" && (
                             <div className="bg-red-50 dark:bg-red-950 p-3 text-red-800 dark:text-red-100 rounded">
-                                Seller did not initiate the transfer in time. Refund flow should be triggered.
+                                The seller did not transfer the ticket before the event. The buyer has been refunded.
                             </div>
                         )}
 

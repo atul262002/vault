@@ -109,7 +109,7 @@ const Chat: React.FC<ChatProps> = ({ conversationId }) => {
       </div>
 
       {/* Messages area */}
-      <div ref={listRef} className="flex-1 overflow-y-auto px-4 py-4 space-y-2">
+      <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto px-3 sm:px-4 py-4 space-y-2">
         {messages.length === 0 && (
           <div className="flex items-center justify-center h-full">
             <p className="text-muted-foreground text-sm">No messages yet. Say hello!</p>

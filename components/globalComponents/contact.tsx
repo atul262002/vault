@@ -18,7 +18,7 @@ const ContactSection = () => {
       <div className="max-w-6xl mx-auto flex flex-col gap-10 md:flex-row justify-between">
 
         {/* Logo and Description */}
-        <div className="flex-1 space-y-4 min-w-[250px]">
+        <div className="flex-1 space-y-4 md:min-w-[250px]">
           <div className="flex items-center ">
             <img src="/logo.svg" alt="Vault Logo" className="h-12 w-12 pt-2 rounded" />
             <h2 className="text-xl font-semibold">Vault</h2>
@@ -41,7 +41,7 @@ const ContactSection = () => {
         </div>
 
         {/* Social & Legal */}
-        <div className="flex-1 min-w-[250px] space-y-4">
+        <div className="flex-1 md:min-w-[250px] space-y-4">
           <h3 className="text-muted-foreground font-semibold">Social Handles</h3>
           <div className="flex items-center gap-4">
             <Link href="https://www.linkedin.com/company/vault-in/" className="rounded-lg p-2 hover:bg-accent transition">
@@ -54,7 +54,7 @@ const ContactSection = () => {
 
           <div className="text-sm text-muted-foreground space-y-1 pt-4">
             <p>© 2017–2025 Vault</p>
-            <p className="space-x-2">
+            <p className="flex flex-wrap gap-x-2 gap-y-1">
               <a href="/terms" className="hover:underline">Terms of use</a>
               <span>·</span>
               <a href="/privacy" className="hover:underline">Privacy policy</a>

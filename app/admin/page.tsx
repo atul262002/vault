@@ -992,7 +992,7 @@ export default function AdminPage() {
               </div>
             </div>
             {/* Messages */}
-            <div className="flex-1 overflow-y-auto px-3 py-4 space-y-3">
+            <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4 space-y-3">
               {chatMessages.map((m, i) => (
                 <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
                   <div
